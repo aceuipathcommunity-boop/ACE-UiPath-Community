@@ -1,9 +1,10 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { User, UserRole } from '../../types';
-import { authService } from './authService';
+import { authService, resolveAuthStateOnEvent } from './authService';
 import { localDatabase } from '../../data/local/localDatabase';
 import { supabase, isSupabaseConfigured } from '../supabase/client';
 import { normalizeRole } from '../security';
+import { clearUserArticleDraftsFromStorage } from '../../utils/editorDraftStorage';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -55,10 +56,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!isMounted) return;
 
         if (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'USER_UPDATED') {
-          const user = await authService.getCurrentUser();
-          setCurrentUser(user);
-          if (user) {
-            localDatabase.setCurrentUserId(user.id);
+          const resolution = await authService.getCurrentUserWithStatus();
+          if (!isMounted) return;
+          setCurrentUser((prev) => resolveAuthStateOnEvent(prev, event, resolution));
+          if (resolution.user) {
+            localDatabase.setCurrentUserId(resolution.user.id);
+          } else if (resolution.status === 'UNAUTHENTICATED' || resolution.status === 'INACTIVE_ACCOUNT') {
+            localDatabase.setCurrentUserId('user_student_1');
           }
         } else if (event === 'SIGNED_OUT') {
           setCurrentUser(null);
@@ -111,6 +115,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const logout = async (): Promise<void> => {
     const prevName = currentUser?.name || 'User';
     const prevId = currentUser?.id || 'guest';
+    if (typeof window !== 'undefined' && window.sessionStorage && currentUser?.id) {
+      clearUserArticleDraftsFromStorage(window.sessionStorage, currentUser.id);
+    }
     await authService.signOut();
     setCurrentUser(null);
     localDatabase.setCurrentUserId('user_student_1');

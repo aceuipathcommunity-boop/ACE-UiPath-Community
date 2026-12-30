@@ -9,86 +9,133 @@ export interface AuthSession {
   isCloudAuth: boolean;
 }
 
+export type AuthVerificationStatus =
+  | 'VERIFIED_PROFILE'
+  | 'INACTIVE_ACCOUNT'
+  | 'TRANSIENT_LOOKUP_FAILURE'
+  | 'UNAUTHENTICATED'
+  | 'LOCAL_FALLBACK';
+
+export interface AuthResolution {
+  user: User | null;
+  status: AuthVerificationStatus;
+  sessionUserId?: string;
+}
+
+export function resolveAuthStateOnEvent(
+  prev: User | null,
+  event: string,
+  resolution: AuthResolution
+): User | null {
+  switch (resolution.status) {
+    case 'VERIFIED_PROFILE':
+      return resolution.user;
+    case 'INACTIVE_ACCOUNT':
+    case 'UNAUTHENTICATED':
+      return null;
+    case 'TRANSIENT_LOOKUP_FAILURE':
+      if (
+        event === 'TOKEN_REFRESHED' &&
+        prev &&
+        resolution.sessionUserId &&
+        prev.id === resolution.sessionUserId
+      ) {
+        return prev;
+      }
+      return null;
+    case 'LOCAL_FALLBACK':
+      return resolution.user;
+    default:
+      return null;
+  }
+}
+
 export const authService = {
   isConfigured: (): boolean => {
     return isSupabaseConfigured();
   },
 
-  getCurrentUser: async (): Promise<User | null> => {
+  getCurrentUserWithStatus: async (): Promise<AuthResolution> => {
     if (isSupabaseConfigured()) {
       try {
         const { data: { session }, error } = await supabase.auth.getSession();
-        if (!error && session?.user) {
-          const authUser = session.user;
-          const { data: profile } = await supabase
-            .from('users')
-            .select('*')
-            .eq('id', authUser.id)
-            .single();
-
-          if (profile) {
-            if (profile.status === 'INACTIVE') {
-              await supabase.auth.signOut();
-              localDatabase.addAuditLog({
-                action: 'UNAUTHORIZED_ATTEMPT_BLOCKED',
-                entityType: 'User',
-                entityId: authUser.id,
-                description: `Blocked inactive user session for "${authUser.email}".`,
-                performedBy: 'System'
-              });
-              return null;
-            }
-
-            const emailLower = (profile.email || authUser.email || '').toLowerCase().trim();
-            // Database profile is the single authoritative source of truth for user roles
-            const role: UserRole = normalizeRole(profile.role) as UserRole;
-
-            const isLeadAdmin = role === 'ADMIN';
-            const defaultName = profile.name || authUser.user_metadata?.name || 'Community Member';
-            const userObj: User = {
-              id: profile.id,
-              name: defaultName,
-              email: profile.email || authUser.email || '',
-              role,
-              status: (profile.status as UserStatus) || 'ACTIVE',
-              avatarUrl: profile.avatar_url || (isLeadAdmin ? '/tejaswy.png' : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80'),
-              branch: profile.branch || 'CSE',
-              graduationYear: profile.graduation_year || 2026,
-              createdAt: profile.created_at,
-              updatedAt: profile.updated_at
-            };
-            localDatabase.setCurrentUserId(userObj.id);
-            return userObj;
-          }
-
-          // Fallback inference if user row not yet synced to Supabase 'users' table
-          const emailLower = (authUser.email || '').toLowerCase().trim();
-          const localUsers = localDatabase.getUsers();
-          const matchedLocal = localUsers.find((u) => u.email.toLowerCase() === emailLower);
-
-          // In production, fallback must always be unprivileged (STUDENT) until synced with database
-          let inferredRole: UserRole = 'STUDENT';
-          if (!import.meta.env.PROD && matchedLocal) {
-            inferredRole = normalizeRole(matchedLocal.role) as UserRole;
-          }
-
-          const isLeadAdmin = inferredRole === 'ADMIN';
-          const defaultName = authUser.user_metadata?.name || matchedLocal?.name || 'Authenticated User';
-          const fallbackUser: User = {
-            id: authUser.id,
-            name: authUser.user_metadata?.name || matchedLocal?.name || defaultName,
-            email: authUser.email || '',
-            role: inferredRole,
-            status: 'ACTIVE',
-            avatarUrl: matchedLocal?.avatarUrl || (isLeadAdmin ? '/tejaswy.png' : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80'),
-            branch: matchedLocal?.branch || 'CSE',
-            graduationYear: matchedLocal?.graduationYear || 2026
-          };
-          localDatabase.setCurrentUserId(fallbackUser.id);
-          return fallbackUser;
+        if (error || !session?.user) {
+          return { user: null, status: 'UNAUTHENTICATED' };
         }
+
+        const authUser = session.user;
+        const { data: profile, error: profileError } = await supabase
+          .from('users')
+          .select('*')
+          .eq('id', authUser.id)
+          .single();
+
+        if (profile) {
+          if (profile.status === 'INACTIVE') {
+            await supabase.auth.signOut();
+            localDatabase.addAuditLog({
+              action: 'UNAUTHORIZED_ATTEMPT_BLOCKED',
+              entityType: 'User',
+              entityId: authUser.id,
+              description: `Blocked inactive user session for "${authUser.email}".`,
+              performedBy: 'System'
+            });
+            return { user: null, status: 'INACTIVE_ACCOUNT', sessionUserId: authUser.id };
+          }
+
+          // Database profile is the single authoritative source of truth for user roles
+          const role: UserRole = normalizeRole(profile.role) as UserRole;
+          const isLeadAdmin = role === 'ADMIN';
+          const defaultName = profile.name || authUser.user_metadata?.name || 'Community Member';
+          const userObj: User = {
+            id: profile.id,
+            name: defaultName,
+            email: profile.email || authUser.email || '',
+            role,
+            status: (profile.status as UserStatus) || 'ACTIVE',
+            avatarUrl: profile.avatar_url || (isLeadAdmin ? '/tejaswy.png' : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80'),
+            branch: profile.branch || 'CSE',
+            graduationYear: profile.graduation_year || 2026,
+            createdAt: profile.created_at,
+            updatedAt: profile.updated_at
+          };
+          localDatabase.setCurrentUserId(userObj.id);
+          return { user: userObj, status: 'VERIFIED_PROFILE', sessionUserId: authUser.id };
+        }
+
+        // Distinguish a genuine missing row (PGRST116) from a transient network/database failure
+        if (profileError && profileError.code !== 'PGRST116') {
+          return { user: null, status: 'TRANSIENT_LOOKUP_FAILURE', sessionUserId: authUser.id };
+        }
+
+        // Fallback inference if user row not yet synced to Supabase 'users' table
+        const emailLower = (authUser.email || '').toLowerCase().trim();
+        const localUsers = localDatabase.getUsers();
+        const matchedLocal = localUsers.find((u) => u.email.toLowerCase() === emailLower);
+
+        // In production, fallback must always be unprivileged (STUDENT) until synced with database
+        let inferredRole: UserRole = 'STUDENT';
+        if (!import.meta.env.PROD && matchedLocal) {
+          inferredRole = normalizeRole(matchedLocal.role) as UserRole;
+        }
+
+        const isLeadAdmin = inferredRole === 'ADMIN';
+        const defaultName = authUser.user_metadata?.name || matchedLocal?.name || 'Authenticated User';
+        const fallbackUser: User = {
+          id: authUser.id,
+          name: authUser.user_metadata?.name || matchedLocal?.name || defaultName,
+          email: authUser.email || '',
+          role: inferredRole,
+          status: 'ACTIVE',
+          avatarUrl: matchedLocal?.avatarUrl || (isLeadAdmin ? '/tejaswy.png' : 'https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=150&auto=format&fit=crop&q=80'),
+          branch: matchedLocal?.branch || 'CSE',
+          graduationYear: matchedLocal?.graduationYear || 2026
+        };
+        localDatabase.setCurrentUserId(fallbackUser.id);
+        return { user: fallbackUser, status: 'LOCAL_FALLBACK', sessionUserId: authUser.id };
       } catch (err) {
         console.warn('Auth session resolution warning:', err);
+        return { user: null, status: 'TRANSIENT_LOOKUP_FAILURE' };
       }
     }
 
@@ -97,9 +144,14 @@ export const authService = {
     const users = localDatabase.getUsers();
     const match = users.find((u) => u.id === currentId) || users[0] || null;
     if (match && match.status === 'INACTIVE') {
-      return null;
+      return { user: null, status: 'INACTIVE_ACCOUNT' };
     }
-    return match;
+    return { user: match, status: 'LOCAL_FALLBACK' };
+  },
+
+  getCurrentUser: async (): Promise<User | null> => {
+    const res = await authService.getCurrentUserWithStatus();
+    return res.user;
   },
 
   signInWithPassword: async (email: string, password: string): Promise<{ user: User | null; error?: string }> => {

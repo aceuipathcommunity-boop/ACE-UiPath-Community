@@ -43,6 +43,11 @@ import {
 import { compressImageToDataUrl } from '../utils/imageCompressor';
 import { TechnicalMarkdownRenderer } from '../components/TechnicalMarkdownRenderer';
 import { hasPermission, normalizeRole } from '../lib/security';
+import {
+  saveArticleDraftToStorage,
+  restoreArticleDraftFromStorage,
+  clearArticleDraftFromStorage
+} from '../utils/editorDraftStorage';
 
 interface Props {
   currentUser: User;
@@ -187,9 +192,18 @@ export const ArticleEditorPage: React.FC<Props> = ({
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Guard against background Supabase syncs or parent re-renders resetting an active editing session
+  const currentUserId = currentUser?.id || '';
   const initializedKeyRef = useRef<string | null>(null);
+  const isDirtyRef = useRef(isDirty);
+  isDirtyRef.current = isDirty;
   const findMatchedContributorRef = useRef(findMatchedContributor);
   findMatchedContributorRef.current = findMatchedContributor;
+
+  const clearSessionDraft = () => {
+    if (typeof window !== 'undefined' && window.sessionStorage && currentUserId) {
+      clearArticleDraftFromStorage(window.sessionStorage, currentUserId, articleId);
+    }
+  };
 
   const editorSessionKey = existingArticle
     ? `edit:${existingArticle.id}`
@@ -197,10 +211,34 @@ export const ArticleEditorPage: React.FC<Props> = ({
       ? `pending:${articleId}`
       : 'new';
 
-  // Initialize form ONLY when opening a new article or loading a different existing article
+  // Initialize form ONLY when opening a new article or loading a different existing article (never when dirty)
   useEffect(() => {
-    if (initializedKeyRef.current === editorSessionKey) {
+    if (initializedKeyRef.current === editorSessionKey || isDirtyRef.current) {
       return;
+    }
+
+    // Restore any unsaved in-progress session draft scoped strictly to the authenticated user
+    if (typeof window !== 'undefined' && window.sessionStorage && currentUserId) {
+      const saved = restoreArticleDraftFromStorage(window.sessionStorage, currentUserId, articleId);
+      if (saved) {
+        setTitle(saved.title || '');
+        setSlug(saved.slug || '');
+        setIsSlugManuallyEdited(Boolean(saved.isSlugManuallyEdited));
+        setCategory((saved.category as ArticleCategory) || 'Tutorial');
+        setSelectedAuthorId(saved.selectedAuthorId || '');
+        setAuthorName(saved.authorName || '');
+        setAuthorRole(saved.authorRole || '');
+        setAuthorAvatar(saved.authorAvatar || '');
+        setCoverImageUrl(saved.coverImageUrl || PRESET_COVERS[0].url);
+        setAspectRatio(normalizeBannerAspectRatio(saved.aspectRatio));
+        setExcerpt(saved.excerpt || '');
+        setContent(saved.content || DEFAULT_MARKDOWN_TEMPLATE);
+        setTags(Array.isArray(saved.tags) ? saved.tags : ['UiPath', 'RPA', 'Automation']);
+        setIsFeatured(Boolean(saved.isFeatured));
+        setIsDirty(true);
+        initializedKeyRef.current = editorSessionKey;
+        return;
+      }
     }
 
     if (existingArticle) {
@@ -241,7 +279,48 @@ export const ArticleEditorPage: React.FC<Props> = ({
       setIsDirty(false);
       initializedKeyRef.current = editorSessionKey;
     }
-  }, [editorSessionKey, articleId, existingArticle, currentUser.name, defaultAvatar]);
+  }, [editorSessionKey, articleId, existingArticle, currentUser.name, defaultAvatar, currentUserId]);
+
+  // Persist dirty unsaved form state in sessionStorage scoped to currentUser.id
+  useEffect(() => {
+    if (!isDirty || !currentUserId) return;
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      saveArticleDraftToStorage(window.sessionStorage, currentUserId, articleId, {
+        title,
+        slug,
+        isSlugManuallyEdited,
+        category,
+        selectedAuthorId,
+        authorName,
+        authorRole,
+        authorAvatar,
+        coverImageUrl,
+        aspectRatio,
+        excerpt,
+        content,
+        tags,
+        isFeatured
+      });
+    }
+  }, [
+    isDirty,
+    currentUserId,
+    articleId,
+    title,
+    slug,
+    isSlugManuallyEdited,
+    category,
+    selectedAuthorId,
+    authorName,
+    authorRole,
+    authorAvatar,
+    coverImageUrl,
+    aspectRatio,
+    excerpt,
+    content,
+    tags,
+    isFeatured
+  ]);
 
   // If contributors finish loading after opening a brand-new article and no author is selected yet,
   // populate only the default author metadata without touching title, description, or content.
@@ -535,6 +614,7 @@ export const ArticleEditorPage: React.FC<Props> = ({
         return;
       }
 
+      clearSessionDraft();
       setIsDirty(false);
       setIsScheduleModalOpen(false);
 
@@ -620,7 +700,7 @@ export const ArticleEditorPage: React.FC<Props> = ({
         style={{
           position: 'sticky',
           top: 0,
-          zIndex: 50,
+          zIndex: 45,
           background: 'rgba(13, 14, 18, 0.95)',
           backdropFilter: 'blur(12px)',
           borderBottom: '1px solid var(--border-subtle)',
@@ -640,6 +720,7 @@ export const ArticleEditorPage: React.FC<Props> = ({
               if (isDirty && !window.confirm('You have unsaved changes. Are you sure you want to exit?')) {
                 return;
               }
+              clearSessionDraft();
               onNavigate('admin');
             }}
             style={{
@@ -2235,7 +2316,13 @@ export const ArticleEditorPage: React.FC<Props> = ({
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
           <button
             type="button"
-            onClick={() => onNavigate('blogs')}
+            onClick={() => {
+              if (isDirty && !window.confirm('Discard unsaved changes and leave the editor?')) {
+                return;
+              }
+              clearSessionDraft();
+              onNavigate('blogs');
+            }}
             className="btn btn-secondary btn-sm"
             style={{ fontSize: '0.84rem' }}
           >
