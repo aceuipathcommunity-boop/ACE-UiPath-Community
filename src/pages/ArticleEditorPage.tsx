@@ -186,10 +186,25 @@ export const ArticleEditorPage: React.FC<Props> = ({
   const [isSaving, setIsSaving] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Synchronize form state when editing article loads or when articleId changes
+  // Guard against background Supabase syncs or parent re-renders resetting an active editing session
+  const initializedKeyRef = useRef<string | null>(null);
+  const findMatchedContributorRef = useRef(findMatchedContributor);
+  findMatchedContributorRef.current = findMatchedContributor;
+
+  const editorSessionKey = existingArticle
+    ? `edit:${existingArticle.id}`
+    : articleId
+      ? `pending:${articleId}`
+      : 'new';
+
+  // Initialize form ONLY when opening a new article or loading a different existing article
   useEffect(() => {
+    if (initializedKeyRef.current === editorSessionKey) {
+      return;
+    }
+
     if (existingArticle) {
-      const matched = findMatchedContributor(existingArticle);
+      const matched = findMatchedContributorRef.current(existingArticle);
       setTitle(existingArticle.title || '');
       setSlug(existingArticle.slug || '');
       setIsSlugManuallyEdited(Boolean(existingArticle.slug));
@@ -206,8 +221,9 @@ export const ArticleEditorPage: React.FC<Props> = ({
       setTags(existingArticle.tags || ['UiPath', 'RPA', 'Automation']);
       setIsFeatured(Boolean(existingArticle.isFeatured));
       setIsDirty(false);
+      initializedKeyRef.current = editorSessionKey;
     } else if (!articleId) {
-      const matched = findMatchedContributor(null);
+      const matched = findMatchedContributorRef.current(null);
       setTitle('');
       setSlug('');
       setIsSlugManuallyEdited(false);
@@ -223,8 +239,23 @@ export const ArticleEditorPage: React.FC<Props> = ({
       setTags(['UiPath', 'RPA', 'Automation']);
       setIsFeatured(false);
       setIsDirty(false);
+      initializedKeyRef.current = editorSessionKey;
     }
-  }, [articleId, existingArticle?.id, findMatchedContributor]);
+  }, [editorSessionKey, articleId, existingArticle, currentUser.name, defaultAvatar]);
+
+  // If contributors finish loading after opening a brand-new article and no author is selected yet,
+  // populate only the default author metadata without touching title, description, or content.
+  useEffect(() => {
+    if (!articleId && !selectedAuthorId && activeContributors.length > 0 && !isDirty) {
+      const matched = findMatchedContributorRef.current(null);
+      if (matched) {
+        setSelectedAuthorId(matched.id);
+        setAuthorName(matched.name);
+        setAuthorRole(matched.roleTitle);
+        setAuthorAvatar(matched.avatarUrl || '');
+      }
+    }
+  }, [articleId, selectedAuthorId, activeContributors.length, isDirty]);
 
   // Close contributor dropdown on outside click
   useEffect(() => {
