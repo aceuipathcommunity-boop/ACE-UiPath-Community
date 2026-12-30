@@ -1279,7 +1279,7 @@ export const LearningAcademyCMS: React.FC<Props> = ({
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '1rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary, #D1D5DB)', marginBottom: '0.35rem' }}>
                     Course Slug (URL identifier)
@@ -1312,7 +1312,7 @@ export const LearningAcademyCMS: React.FC<Props> = ({
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: '1rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary, #D1D5DB)', marginBottom: '0.35rem' }}>
                     Estimated Hours
@@ -1485,7 +1485,7 @@ export const LearningAcademyCMS: React.FC<Props> = ({
                 />
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 170px), 1fr))', gap: '1rem' }}>
                 <div>
                   <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: 'var(--text-secondary, #D1D5DB)', marginBottom: '0.35rem' }}>
                     Module Slug
@@ -1573,7 +1573,7 @@ export const LearningAcademyCMS: React.FC<Props> = ({
                   <Youtube size={14} /> YouTube Video
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '0.75rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: '0.75rem' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: '0.75rem', color: 'var(--text-secondary, #D1D5DB)', marginBottom: '0.25rem' }}>
                       YouTube Video URL

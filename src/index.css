@@ -68,6 +68,8 @@ img, video, iframe, embed, object {
 html {
   scroll-behavior: smooth;
   color-scheme: dark;
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 body {
@@ -84,7 +86,13 @@ body {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   overflow-x: hidden;
+  max-width: 100%;
   min-height: 100vh;
+}
+
+main {
+  min-width: 0;
+  width: 100%;
 }
 
 /* Typography Standards */
@@ -339,18 +347,22 @@ code, pre {
 
 @media (max-width: 640px) {
   .btn {
-    min-height: 42px;
+    min-height: 44px;
   }
   .btn-sm {
-    min-height: 36px;
+    min-height: 38px;
   }
   .btn-lg {
-    min-height: 46px;
+    min-height: 48px;
+  }
+  .btn-section-cta {
+    min-height: 44px;
   }
 }
 
 @media (max-width: 480px) {
-  .btn {
+  .btn,
+  .btn-section-cta {
     white-space: normal;
     text-align: center;
   }
@@ -787,6 +799,13 @@ code, pre {
   .admin-form-grid-2,
   .admin-form-grid-1-2,
   .admin-form-grid-year {
+    grid-template-columns: 1fr !important;
+    gap: 0.85rem !important;
+  }
+}
+
+@media (max-width: 520px) {
+  .admin-card-row {
     grid-template-columns: 1fr !important;
     gap: 0.85rem !important;
   }

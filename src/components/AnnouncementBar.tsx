@@ -30,27 +30,27 @@ export const AnnouncementBar: React.FC<Props> = ({ settings, activities = [], on
   if (!settings.isAnnouncementActive || !message || isDismissed) return null;
 
   return (
-    <div style={{
+    <div className="announcement-bar" style={{
       background: '#0D0D0D',
       borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-      padding: '0.45rem 2.5rem',
+      padding: '0.45rem 2.75rem 0.45rem 0.85rem',
       fontSize: '0.8rem',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       position: 'relative',
       zIndex: 40,
-      minHeight: '2rem'
+      minHeight: '2.25rem'
     }}>
       {/* Centered Content Container */}
-      <div style={{
+      <div className="announcement-inner" style={{
         display: 'inline-flex',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: '0.65rem',
+        gap: '0.5rem 0.65rem',
         textAlign: 'center',
         maxWidth: '100%',
-        overflow: 'hidden'
+        flexWrap: 'wrap'
       }}>
         {/* Signature UiPath Orange BULLETIN badge */}
         <span style={{
@@ -72,19 +72,20 @@ export const AnnouncementBar: React.FC<Props> = ({ settings, activities = [], on
         </span>
 
         {/* Crisp Neutral / Off-White Body Text */}
-        <span style={{
+        <span className="announcement-text" style={{
           color: '#E5E7EB',
           fontWeight: 450,
           overflow: 'hidden',
           textOverflow: 'ellipsis',
           whiteSpace: 'nowrap',
+          maxWidth: 'min(520px, 100%)',
           fontSize: '0.8rem'
         }}>
           {message}
         </span>
 
         {/* Signature UiPath Orange Link */}
-        <button 
+        <button
           onClick={() => onNavigate(targetLink, targetDetailId)}
           style={{
             background: 'none',
@@ -164,6 +165,20 @@ export const AnnouncementBar: React.FC<Props> = ({ settings, activities = [], on
       >
         <X size={14} />
       </button>
+      <style>{`
+        @media (max-width: 520px) {
+          .announcement-inner {
+            justify-content: flex-start !important;
+            text-align: left !important;
+          }
+          .announcement-text {
+            white-space: normal !important;
+            text-overflow: clip !important;
+            line-height: 1.35 !important;
+            flex: 1 1 180px;
+          }
+        }
+      `}</style>
     </div>
   );
 };

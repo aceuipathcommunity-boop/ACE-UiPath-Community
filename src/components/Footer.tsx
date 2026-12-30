@@ -290,6 +290,15 @@ export const Footer: React.FC<Props> = ({ settings, onNavigate }) => {
             flex-direction: column;
             align-items: flex-start;
           }
+          .footer-social-btn {
+            width: 40px;
+            height: 40px;
+          }
+          .footer-nav-link {
+            min-height: 36px;
+            display: inline-flex;
+            align-items: center;
+          }
         }
       `}</style>
     </footer>

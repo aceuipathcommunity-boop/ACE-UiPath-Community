@@ -739,7 +739,7 @@ export const HomePage: React.FC<Props> = ({
 
           <div style={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))',
             gap: '1.5rem'
           }}>
             <div className="glass-card interactive-card" style={{ padding: '1.75rem', borderRadius: '14px' }}>

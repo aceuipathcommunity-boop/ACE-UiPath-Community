@@ -229,7 +229,7 @@ export const CommandSearchModal: React.FC<Props> = ({
           borderBottom: '1px solid var(--border-subtle)',
           overflowX: 'auto'
         }}>
-          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', marginRight: '0.25rem' }}>
+          <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '0.25rem', marginRight: '0.25rem', flexShrink: 0 }}>
             <Filter size={12} /> Filter:
           </span>
           {(['all', 'activity', 'module', 'project', 'challenge', 'resource'] as FilterChip[]).map((f) => (
@@ -241,8 +241,10 @@ export const CommandSearchModal: React.FC<Props> = ({
                 color: activeFilter === f ? '#FFF' : 'var(--text-secondary)',
                 border: 'none',
                 borderRadius: 'var(--radius-sm)',
-                padding: '0.25rem 0.65rem',
+                padding: '0.3rem 0.65rem',
                 fontSize: '0.75rem',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
                 fontWeight: activeFilter === f ? 600 : 500,
                 cursor: 'pointer',
                 textTransform: 'capitalize',
@@ -320,7 +322,7 @@ export const CommandSearchModal: React.FC<Props> = ({
         </div>
 
         {/* Footer Hint */}
-        <div 
+        <div
           className="command-search-footer"
           style={{
             padding: '0.65rem 1.25rem',

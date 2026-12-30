@@ -240,6 +240,7 @@ export const Navbar: React.FC<Props> = ({
       >
         {/* Brand Logo - Community Access Gateway */}
         <div 
+          className="navbar-brand-trigger"
           onClick={onOpenCommunityAccess}
           role="button"
           tabIndex={0}
@@ -253,14 +254,16 @@ export const Navbar: React.FC<Props> = ({
           style={{ 
             display: 'flex', 
             alignItems: 'center', 
-            gap: '0.85rem', 
+            gap: '0.75rem', 
             cursor: 'pointer',
             userSelect: 'none',
             outline: 'none',
             padding: '0.35rem 0.5rem',
             marginLeft: '-0.5rem',
             borderRadius: 'var(--radius-md)',
-            transition: 'background var(--transition-fast)'
+            transition: 'background var(--transition-fast)',
+            minWidth: 0,
+            flexShrink: 1
           }}
           onMouseEnter={(e) => {
             e.currentTarget.style.background = 'rgba(255, 255, 255, 0.04)';
@@ -295,7 +298,7 @@ export const Navbar: React.FC<Props> = ({
               }}>
                 UiPath
               </span>
-              <span style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>
+              <span className="brand-community-tag" style={{ fontSize: '0.75rem', fontWeight: 600, color: 'var(--text-muted)' }}>
                 COMMUNITY
               </span>
             </div>
@@ -669,7 +672,7 @@ export const Navbar: React.FC<Props> = ({
         </nav>
 
         {/* Right Actions: Toned-down Search, Elevated Join Us, Mobile Hamburger */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+        <div className="navbar-right-actions" style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexShrink: 0 }}>
           {/* Clean Icon-Only Search Button */}
           <button
             onClick={onOpenSearch}
@@ -678,8 +681,8 @@ export const Navbar: React.FC<Props> = ({
               display: 'inline-flex',
               alignItems: 'center',
               justifyContent: 'center',
-              width: '36px',
-              height: '36px',
+              width: '40px',
+              height: '40px',
               padding: 0,
               background: 'rgba(20, 20, 24, 0.75)',
               border: '1px solid rgba(255, 255, 255, 0.12)',
@@ -1033,8 +1036,20 @@ export const Navbar: React.FC<Props> = ({
           .search-button-pill kbd {
             display: none !important;
           }
-          .search-button-pill {
-            padding: 0.5rem 0.6rem !important;
+        }
+
+        @media (max-width: 380px) {
+          .brand-community-tag {
+            display: none !important;
+          }
+          .navbar-brand-trigger {
+            gap: 0.5rem !important;
+          }
+          .navbar-brand-trigger img {
+            height: 30px !important;
+          }
+          .navbar-right-actions {
+            gap: 0.4rem !important;
           }
         }
 

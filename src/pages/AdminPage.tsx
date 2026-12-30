@@ -1449,7 +1449,7 @@ export const AdminPage: React.FC<Props> = ({
                 </div>
 
                 {/* SECTION 2: HISTORY CARDS */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '1.5rem' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 280px), 1fr))', gap: '1.5rem' }}>
                   
                   {/* Card 1: Genesis */}
                   <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--border-subtle)', borderRadius: 'var(--radius-md)', padding: '1.5rem' }}>
@@ -1795,7 +1795,7 @@ export const AdminPage: React.FC<Props> = ({
                     </button>
                   </div>
 
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.5rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '1.5rem' }}>
                     {/* Column 1: Categories */}
                     <div style={{ background: 'var(--bg-primary)', padding: '1rem', borderRadius: 'var(--radius-sm)', border: '1px solid var(--border-subtle)' }}>
                       <span style={{ fontSize: '0.75rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--text-muted)', display: 'block', marginBottom: '0.5rem' }}>
@@ -2546,7 +2546,7 @@ export const AdminPage: React.FC<Props> = ({
                       </div>
 
                       {/* Content Row with Thumbnail */}
-                      <div style={{ display: 'grid', gridTemplateColumns: chal.bannerImage ? '140px 1fr' : '1fr', gap: '1.25rem', alignItems: 'center' }}>
+                      <div className="admin-card-row" style={{ display: 'grid', gridTemplateColumns: chal.bannerImage ? '140px 1fr' : '1fr', gap: '1.25rem', alignItems: 'center' }}>
                         {chal.bannerImage && (
                           <div style={{
                             width: '100%',
